@@ -12,6 +12,7 @@ public class DashboardView extends JFrame implements Observer {
     private JButton medicationButton;
     private JButton appointmentButton;
     private JButton logoutButton;
+    private JButton exportButton;
     private AppointmentView appointmentView;
 
     /**
@@ -100,6 +101,9 @@ public class DashboardView extends JFrame implements Observer {
             new FlowLayout(FlowLayout.RIGHT)
         );
 
+        exportButton = new JButton("Export to Calendar");
+        bottomPanel.add(exportButton);
+
         logoutButton = new JButton("Logout");
         bottomPanel.add(logoutButton);
 
@@ -141,6 +145,9 @@ public class DashboardView extends JFrame implements Observer {
             setVisible(false);
         });
 
+
+        exportButton.addActionListener(
+            e -> patientController.exportCalendar(this));
 
         logoutButton.addActionListener(e -> {
             dispose();
