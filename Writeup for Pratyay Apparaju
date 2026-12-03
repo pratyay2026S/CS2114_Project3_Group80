@@ -1,0 +1,25 @@
+CareSync D5 Individual Writeup (Pratyay)
+
+1. What changed from the spec, and why?
+
+One of the biggest changes from our original specification was switching from a console-based interface to a Java Swing GUI. We initially focused on getting the models and controllers working, but we eventually decided a GUI would make the application easier to use. Another major change was allowing users to select a specific medication dose instead of always taking the next dose in the queue. Our original skip-and-requeue approach made it difficult to access other medications, especially when the medication at the front had no remaining quantity. We also added calendar functionality to make appointments easier to visualize and manage.
+
+2. What does “separation of concerns” mean to you after this project?
+
+After working on this project, separation of concerns means dividing a program into different components that each have a specific responsibility. With MVC, the model handles the data and logic, the view handles what the user sees, and the controller connects the two. I learned that this makes larger projects easier to understand because changes to one part of the program do not necessarily require changes everywhere else. It also makes debugging easier since you can narrow down whether an issue is related to the interface, controller, or underlying logic.
+
+3. Where did keeping the model and view apart pay off?
+
+Keeping the model and view separate was especially useful when we switched from console-based views to the Swing GUI. Since most of the medication and appointment logic was already implemented in the model classes, we could focus on creating the graphical interface without completely rewriting the application. It also made testing much easier because we could test the models independently instead of interacting with the GUI for every test. This was especially helpful when we were adding more validation and testing the medication queue.
+
+4. What did adding your D4 feature reveal about your design — and what would you draw differently if you started over?
+
+Adding the ability to take a specific medication dose revealed some limitations in our original queue design. Since LinkedQueue follows a first-in, first-out structure, we couldn't directly access medications that weren't at the front of the queue. To make the feature work, we had to rebuild the queue whenever a user selected a particular dose. Although this solved the problem, it also made the logic more complicated than we originally expected. If I were starting over, I would consider using a separate queue for each medication so doses could be accessed more easily without constantly rearranging the entire queue.
+
+5. Where did MVC feel like overhead, and how did you handle it?
+
+MVC sometimes felt like extra work because even a relatively simple feature required changes across multiple classes. For example, adding the ability to select a specific medication meant updating the model logic, connecting it through the controller, and adding the appropriate functionality to the GUI. Error handling was another challenge because the model had to detect invalid input, the controller had to handle it, and the view had to display an appropriate message. However, we handled this by keeping the responsibilities of each class separate and using observer notifications to update the interface whenever the model changed.
+
+6. How did your approach to using GenAI shift across all three projects?
+
+My approach to using GenAI changed throughout the three projects as I became more comfortable using it for programming. During the first project, I mainly used it for smaller tasks, such as getting ideas, understanding concepts, and helping with documentation. In the second project, I started using it more for generating code and tests, but I also realized that its suggestions were not always correct or compatible with our project. By the third project, I used GenAI more as a development tool, especially when building the Swing GUI and expanding our JUnit tests. However, I also spent more time running the code, checking errors, and making changes based on the actual results. Overall, I learned that GenAI can speed up development, but understanding and verifying its output is just as important as generating the code.
