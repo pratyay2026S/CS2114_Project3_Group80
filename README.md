@@ -235,4 +235,4 @@ Team: Abigail, Pratyay and Abhinav.
 
 ### GenAI note (since Deliverable 4)
 
-We used Claude to plan the three-way work split so each person owned separate files, to draft the presentation slides from our demo outline and the rubric, and to update this README against the code. [Add how GenAI was used on the new classes, for example: "It helped draft `CalendarPanel` and the `.ics` format in `CalendarExport`; we checked the output against Google Calendar and wrote the tests ourselves."] We compiled and ran all 186 tests ourselves after every merge.
+We used Claude to plan the three-way work split so each person owned separate files, to draft the presentation slides from our demo outline and the rubric, and to update this README against the code. It helped draft `CalendarPanel` and the `.ics` format in `CalendarExport`; we checked the output against Google Calendar and wrote the tests ourselves. We compiled and ran all 186 tests ourselves after every merge.
