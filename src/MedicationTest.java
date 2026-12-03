@@ -269,4 +269,81 @@ public class MedicationTest extends TestCase {
             // Expected
         }
     }
+
+    // ----- Units and dose times -----
+
+    /**
+     * Tests the default unit and the dosage text.
+     */
+    public void testDefaultUnit() {
+        assertEquals("mg", medication.getUnit());
+        assertEquals("1000 mg", medication.getDosageText());
+    }
+
+    /**
+     * Tests creating a medication with a unit.
+     */
+    public void testConstructorWithUnit() {
+        Medication syrup = new Medication("Cough Syrup", 10, " mL ", 3, 12);
+
+        assertEquals("mL", syrup.getUnit());
+        assertEquals("10 mL", syrup.getDosageText());
+        assertEquals(3, syrup.getFrequency());
+        assertEquals(12, syrup.getQuantity());
+    }
+
+    /**
+     * Tests rejecting an empty unit.
+     */
+    public void testSetUnitInvalid() {
+        String[] bad = {null, "", "   "};
+
+        for (String unit : bad) {
+            try {
+                medication.setUnit(unit);
+                fail("Expected IllegalArgumentException");
+            }
+            catch (IllegalArgumentException e) {
+                assertEquals("mg", medication.getUnit());
+            }
+        }
+    }
+
+    /**
+     * Tests recording dose times.
+     */
+    public void testRecordDose() {
+        java.time.LocalDateTime morning =
+            java.time.LocalDateTime.of(2026, 12, 2, 8, 0);
+        java.time.LocalDateTime evening =
+            java.time.LocalDateTime.of(2026, 12, 2, 20, 0);
+        java.time.LocalDateTime nextDay =
+            java.time.LocalDateTime.of(2026, 12, 3, 8, 0);
+
+        assertNull(medication.getLastTaken());
+
+        medication.recordDose(morning);
+        medication.recordDose(evening);
+        medication.recordDose(nextDay);
+
+        assertEquals(nextDay, medication.getLastTaken());
+        assertEquals(3, medication.getDoseHistory().size());
+        assertEquals(2, medication.getDosesTakenOn(
+            java.time.LocalDate.of(2026, 12, 2)));
+        assertEquals(0, medication.getDosesTakenOn(
+            java.time.LocalDate.of(2026, 12, 4)));
+    }
+
+    /**
+     * Tests rejecting a null dose time.
+     */
+    public void testRecordDoseNull() {
+        try {
+            medication.recordDose(null);
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            assertTrue(medication.getDoseHistory().isEmpty());
+        }
+    }
 }

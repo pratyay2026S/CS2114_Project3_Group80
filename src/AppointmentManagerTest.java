@@ -337,4 +337,82 @@ public void testSchedulePastAppointment() {
             return lastUpdate;
         }
     }
+
+    // ----- Calendar helpers -----
+
+    /**
+     * Tests listing one day's appointments in time order.
+     */
+    public void testGetAppointmentsOn() {
+        AppointmentManager calendar = new AppointmentManager();
+        java.time.LocalDate day = java.time.LocalDate.now().plusDays(5);
+
+        Appointment late = new Appointment("Dr. Late", day,
+            java.time.LocalTime.of(15, 0), "Clinic");
+        Appointment early = new Appointment("Dr. Early", day,
+            java.time.LocalTime.of(9, 0), "Clinic");
+        Appointment other = new Appointment("Dr. Other", day.plusDays(1),
+            java.time.LocalTime.of(9, 0), "Clinic");
+
+        calendar.scheduleAppointment(late);
+        calendar.scheduleAppointment(other);
+        calendar.scheduleAppointment(early);
+
+        java.util.List<Appointment> onDay = calendar.getAppointmentsOn(day);
+        assertEquals(2, onDay.size());
+        assertSame(early, onDay.get(0));
+        assertSame(late, onDay.get(1));
+
+        assertTrue(calendar.getAppointmentsOn(day.plusDays(2)).isEmpty());
+        assertTrue(calendar.getAppointmentsOn(null).isEmpty());
+    }
+
+    /**
+     * Tests listing appointments in a time range.
+     */
+    public void testGetAppointmentsBetween() {
+        AppointmentManager calendar = new AppointmentManager();
+        java.time.LocalDateTime start =
+            java.time.LocalDate.now().plusDays(3).atTime(8, 0);
+
+        Appointment inside = new Appointment("Dr. A",
+            start.toLocalDate(), java.time.LocalTime.of(12, 0), "Clinic");
+        Appointment edge = new Appointment("Dr. B",
+            start.toLocalDate(), java.time.LocalTime.of(8, 0), "Clinic");
+        Appointment outside = new Appointment("Dr. C",
+            start.toLocalDate().plusDays(2), java.time.LocalTime.of(8, 0),
+            "Clinic");
+
+        calendar.scheduleAppointment(inside);
+        calendar.scheduleAppointment(outside);
+        calendar.scheduleAppointment(edge);
+
+        java.util.List<Appointment> found =
+            calendar.getAppointmentsBetween(start, start.plusHours(24));
+
+        assertEquals(2, found.size());
+        assertSame(edge, found.get(0));
+        assertSame(inside, found.get(1));
+        assertTrue(calendar.getAppointmentsBetween(null, start).isEmpty());
+    }
+
+    /**
+     * Tests finding an appointment's position.
+     */
+    public void testIndexOf() {
+        AppointmentManager calendar = new AppointmentManager();
+        java.time.LocalDate day = java.time.LocalDate.now().plusDays(4);
+        Appointment first = new Appointment("Dr. A", day,
+            java.time.LocalTime.of(9, 0), "Clinic");
+        Appointment second = new Appointment("Dr. B", day,
+            java.time.LocalTime.of(10, 0), "Clinic");
+
+        calendar.scheduleAppointment(first);
+        calendar.scheduleAppointment(second);
+
+        assertEquals(0, calendar.indexOf(first));
+        assertEquals(1, calendar.indexOf(second));
+        assertEquals(-1, calendar.indexOf(new Appointment("Dr. C", day,
+            java.time.LocalTime.of(11, 0), "Clinic")));
+    }
 }

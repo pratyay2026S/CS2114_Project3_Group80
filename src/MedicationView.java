@@ -3,9 +3,19 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 public class MedicationView extends JFrame implements Observer {
+
+    /** Units offered in the medication form. Others can be typed in. */
+    public static final String[] UNITS = {
+        "mg", "mcg", "g", "mL", "IU", "tablet", "capsule", "puff", "drop"
+    };
+
+    private static final DateTimeFormatter TIME_FORMAT =
+        DateTimeFormatter.ofPattern("h:mm a", Locale.US);
 
     private MedicationTracker tracker;
     private MedicationController controller;
@@ -18,6 +28,7 @@ public class MedicationView extends JFrame implements Observer {
     private JButton updateButton;
     private JButton removeButton;
     private JButton takeDoseButton;
+    private JButton historyButton;
     private JButton backButton;
 
     /**
@@ -37,9 +48,10 @@ public class MedicationView extends JFrame implements Observer {
         this.dashboard = dashboard;
 
         setTitle("CareSync - Medications");
-        setSize(650, 500);
+        setSize(720, 540);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        Theme.styleFrame(this);
 
         initializeComponents();
 
@@ -61,18 +73,26 @@ public class MedicationView extends JFrame implements Observer {
             "Medication Management",
             SwingConstants.CENTER
         );
-        title.setFont(new Font("Arial", Font.BOLD, 24));
+        Theme.styleTitle(title);
         title.setBorder(
-            BorderFactory.createEmptyBorder(20, 10, 10, 10)
+            BorderFactory.createEmptyBorder(20, 10, 0, 10)
         );
 
-        add(title, BorderLayout.NORTH);
+        JLabel hint = new JLabel(
+            "Select a medication, then click Take Selected Dose.",
+            SwingConstants.CENTER
+        );
+        Theme.styleHint(hint);
+
+        JPanel header = new JPanel(new BorderLayout(0, 4));
+        header.setOpaque(false);
+        header.add(title, BorderLayout.NORTH);
+        header.add(hint, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
 
         listModel = new DefaultListModel<String>();
         medicationList = new JList<String>(listModel);
-        medicationList.setFont(
-            new Font("Arial", Font.PLAIN, 15)
-        );
+        Theme.styleList(medicationList);
         medicationList.setSelectionMode(
             ListSelectionModel.SINGLE_SELECTION
         );
@@ -81,31 +101,45 @@ public class MedicationView extends JFrame implements Observer {
             new JScrollPane(medicationList);
 
         scrollPane.setBorder(
-            BorderFactory.createTitledBorder(
-                "Your Medications"
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(0, 20, 0, 20),
+                BorderFactory.createTitledBorder(
+                    "Your Medications"
+                )
             )
         );
+        scrollPane.setOpaque(false);
 
         add(scrollPane, BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(
-            new GridLayout(0, 2, 10, 10)
+            new GridLayout(0, 3, 10, 10)
         );
+        buttonPanel.setOpaque(false);
 
         buttonPanel.setBorder(
-            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+            BorderFactory.createEmptyBorder(5, 20, 20, 20)
         );
 
         addButton = new JButton("Add Medication");
         updateButton = new JButton("Update Medication");
         removeButton = new JButton("Remove Medication");
-        takeDoseButton = new JButton("Take Next Dose");
+        takeDoseButton = new JButton("Take Selected Dose");
+        historyButton = new JButton("Dose History");
         backButton = new JButton("Back to Dashboard");
 
+        Theme.stylePrimaryButton(takeDoseButton);
+        Theme.styleSecondaryButton(addButton);
+        Theme.styleSecondaryButton(updateButton);
+        Theme.styleDangerButton(removeButton);
+        Theme.styleSecondaryButton(historyButton);
+        Theme.styleSecondaryButton(backButton);
+
+        buttonPanel.add(takeDoseButton);
         buttonPanel.add(addButton);
         buttonPanel.add(updateButton);
+        buttonPanel.add(historyButton);
         buttonPanel.add(removeButton);
-        buttonPanel.add(takeDoseButton);
         buttonPanel.add(backButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
@@ -123,6 +157,8 @@ public class MedicationView extends JFrame implements Observer {
         removeButton.addActionListener(e -> removeMedication());
 
         takeDoseButton.addActionListener(e -> takeDose());
+
+        historyButton.addActionListener(e -> showHistory());
 
         backButton.addActionListener(e -> goBack());
 
@@ -145,13 +181,33 @@ public class MedicationView extends JFrame implements Observer {
      * Opens a form to edit the selected medication.
      */
     private void updateMedication() {
-        int index = medicationList.getSelectedIndex();
-        List<Medication> medications = tracker.getMedications();
-        if (index < 0 || index >= medications.size()) {
+        Medication selected = getSelectedMedication();
+        if (selected == null) {
             showError("Please select a medication to update.");
             return;
         }
-        showMedicationForm(medications.get(index));
+        showMedicationForm(selected);
+    }
+
+    /**
+     * Returns the medication selected in the list, or null.
+     */
+    public Medication getSelectedMedication() {
+        int index = medicationList.getSelectedIndex();
+        List<Medication> medications = tracker.getMedications();
+
+        if (index < 0 || index >= medications.size()) {
+            return null;
+        }
+
+        return medications.get(index);
+    }
+
+    /**
+     * Selects a medication in the list by position.
+     */
+    public void selectMedication(int index) {
+        medicationList.setSelectedIndex(index);
     }
 
     /**
@@ -161,6 +217,8 @@ public class MedicationView extends JFrame implements Observer {
 
         JTextField nameField = new JTextField();
         JTextField dosageField = new JTextField();
+        JComboBox<String> unitBox = new JComboBox<String>(UNITS);
+        unitBox.setEditable(true);
         JTextField frequencyField = new JTextField();
         JTextField quantityField = new JTextField();
 
@@ -168,24 +226,28 @@ public class MedicationView extends JFrame implements Observer {
             nameField.setText(selected.getName());
             nameField.setEditable(false);
             dosageField.setText(String.valueOf(selected.getDosage()));
+            unitBox.setSelectedItem(selected.getUnit());
             frequencyField.setText(String.valueOf(selected.getFrequency()));
             quantityField.setText(String.valueOf(selected.getQuantity()));
         }
 
         JPanel panel = new JPanel(
-            new GridLayout(4, 2, 10, 10)
+            new GridLayout(5, 2, 10, 10)
         );
 
         panel.add(new JLabel("Medication Name:"));
         panel.add(nameField);
 
-        panel.add(new JLabel("Dosage:"));
+        panel.add(new JLabel("Dosage (per dose):"));
         panel.add(dosageField);
+
+        panel.add(new JLabel("Unit:"));
+        panel.add(unitBox);
 
         panel.add(new JLabel("Doses Per Day:"));
         panel.add(frequencyField);
 
-        panel.add(new JLabel("Quantity Available:"));
+        panel.add(new JLabel("Quantity (doses left):"));
         panel.add(quantityField);
 
         int result = JOptionPane.showConfirmDialog(
@@ -207,6 +269,10 @@ public class MedicationView extends JFrame implements Observer {
                 dosageField.getText().trim()
             );
 
+            Object unitChoice = unitBox.getSelectedItem();
+            String unit = unitChoice == null
+                ? "" : unitChoice.toString().trim();
+
             int frequency = Integer.parseInt(
                 frequencyField.getText().trim()
             );
@@ -218,6 +284,7 @@ public class MedicationView extends JFrame implements Observer {
             Medication medication = new Medication(
                 name,
                 dosage,
+                unit,
                 frequency,
                 quantity
             );
@@ -254,9 +321,9 @@ public class MedicationView extends JFrame implements Observer {
      */
     private void removeMedication() {
 
-        int index = medicationList.getSelectedIndex();
+        Medication selected = getSelectedMedication();
 
-        if (index == -1) {
+        if (selected == null) {
             JOptionPane.showMessageDialog(
                 this,
                 "Please select a medication to remove.",
@@ -266,15 +333,7 @@ public class MedicationView extends JFrame implements Observer {
             return;
         }
 
-        List<Medication> medications =
-            tracker.getMedications();
-
-        if (index >= medications.size()) {
-            showError("Invalid medication selection. Please select it again.");
-            return;
-        }
-
-        String name = medications.get(index).getName();
+        String name = selected.getName();
 
         int confirm = JOptionPane.showConfirmDialog(
             this,
@@ -289,7 +348,8 @@ public class MedicationView extends JFrame implements Observer {
     }
 
     /**
-     * Takes the next medication from the queue.
+     * Takes a dose of the medication selected in the list and shows
+     * exactly what was taken.
      */
     private void takeDose() {
 
@@ -303,7 +363,75 @@ public class MedicationView extends JFrame implements Observer {
             return;
         }
 
-        controller.takeDose();
+        Medication selected = getSelectedMedication();
+
+        if (selected == null) {
+            showError("Please select the medication you are taking.");
+            return;
+        }
+
+        int index = medicationList.getSelectedIndex();
+        DoseRecord record = controller.takeDose(selected.getName());
+
+        if (record == null) {
+            return;
+        }
+
+        // Keep the same medication selected after the list refreshes
+        medicationList.setSelectedIndex(index);
+
+        String message = record.getDescription() + " at "
+            + TIME_FORMAT.format(record.getTakenAt()) + ".\n"
+            + selected.getQuantity() + " dose(s) left.";
+
+        if (selected.getQuantity() == 0) {
+            message += "\nYou are out of " + selected.getName()
+                + ". Time to refill.";
+        }
+        else if (selected.isRunningLow(selected.getQuantity())) {
+            message += "\nSupply is running low. Consider a refill.";
+        }
+
+        JOptionPane.showMessageDialog(
+            this,
+            message,
+            "Dose Recorded",
+            JOptionPane.INFORMATION_MESSAGE
+        );
+    }
+
+    /**
+     * Shows every dose taken, newest first.
+     */
+    private void showHistory() {
+        List<DoseRecord> history = tracker.getDoseHistory();
+
+        if (history.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "No doses have been taken yet.",
+                "Dose History",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        DefaultListModel<String> model = new DefaultListModel<String>();
+        for (int i = history.size() - 1; i >= 0; i--) {
+            model.addElement(history.get(i).toString());
+        }
+
+        JList<String> list = new JList<String>(model);
+        Theme.styleList(list);
+        JScrollPane scroll = new JScrollPane(list);
+        scroll.setPreferredSize(new Dimension(420, 260));
+
+        JOptionPane.showMessageDialog(
+            this,
+            scroll,
+            "Dose History",
+            JOptionPane.PLAIN_MESSAGE
+        );
     }
 
     /**

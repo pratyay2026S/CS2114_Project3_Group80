@@ -60,6 +60,21 @@ public class MedicationController {
     }
 
     /**
+     * Takes a dose of the selected medication.
+     *
+     * @return the dose that was recorded, or null if it failed
+     */
+    public DoseRecord takeDose(String medicationName) {
+        try {
+            return tracker.takeDose(medicationName);
+        }
+        catch (IllegalArgumentException | IllegalStateException e) {
+            view.showError(e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Takes the next medication dose.
      */
     public void takeDose() {

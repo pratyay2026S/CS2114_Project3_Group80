@@ -59,6 +59,13 @@ public class Appointment {
     }
 
     /**
+     * Returns the appointment date and time together.
+     */
+    public LocalDateTime getDateTime() {
+        return date.atTime(time);
+    }
+
+    /**
      * Returns the appointment location.
      */
     public String getLocation() {

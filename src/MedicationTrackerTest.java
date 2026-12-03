@@ -450,6 +450,209 @@ public class MedicationTrackerTest extends TestCase {
         assertTrue(observer.getLastUpdate().isEmpty());
     }
 
+    // ----- Taking a selected dose -----
+
+    /**
+     * Tests taking a dose of a medication that is not at the
+     * front of the queue.
+     */
+    public void testTakeDoseBySelectedName() {
+        tracker.addMedication(medication1);
+        tracker.addMedication(medication2);
+
+        DoseRecord record = tracker.takeDose("Ibuprofen");
+
+        assertEquals("Took 200 mg Ibuprofen", record.getDescription());
+        assertEquals(19, medication2.getQuantity());
+        assertEquals(30, medication1.getQuantity());
+        assertEquals(13, tracker.getRemainingDoses(medication2));
+        assertEquals(7, tracker.getRemainingDoses(medication1));
+    }
+
+    /**
+     * Tests that the name match ignores case and spaces.
+     */
+    public void testTakeDoseIgnoresCase() {
+        tracker.addMedication(medication2);
+
+        tracker.takeDose("  ibuprofen ");
+
+        assertEquals(19, medication2.getQuantity());
+    }
+
+    /**
+     * Tests that the dose time is recorded.
+     */
+    public void testTakeDoseRecordsTime() {
+        tracker.addMedication(medication2);
+        java.time.LocalDateTime time =
+            java.time.LocalDateTime.of(2026, 12, 2, 9, 5);
+
+        DoseRecord record = tracker.takeDose("Ibuprofen", time);
+
+        assertEquals(time, record.getTakenAt());
+        assertEquals(time, tracker.getLastTaken("Ibuprofen"));
+        assertEquals(time, medication2.getLastTaken());
+        assertEquals(1, tracker.getDoseHistory().size());
+        assertTrue(tracker.getDoseHistory().get(0).toString()
+            .contains("Dec 2 at 9:05 AM"));
+    }
+
+    /**
+     * Tests that the history keeps every dose in order.
+     */
+    public void testDoseHistoryOrder() {
+        tracker.addMedication(medication1);
+        tracker.addMedication(medication2);
+
+        tracker.takeDose("Ibuprofen");
+        tracker.takeDose("Vitamin D");
+        tracker.takeDose("Ibuprofen");
+
+        List<DoseRecord> history = tracker.getDoseHistory();
+        assertEquals(3, history.size());
+        assertEquals("Ibuprofen", history.get(0).getMedicationName());
+        assertEquals("Vitamin D", history.get(1).getMedicationName());
+        assertEquals(1000, history.get(1).getDosage());
+        assertEquals("Ibuprofen", history.get(2).getMedicationName());
+    }
+
+    /**
+     * Tests that a medication that was never taken has no last time.
+     */
+    public void testLastTakenNever() {
+        tracker.addMedication(medication1);
+
+        assertNull(tracker.getLastTaken("Vitamin D"));
+        assertNull(tracker.getLastTaken("Unknown"));
+        assertTrue(tracker.getDoseHistory().isEmpty());
+    }
+
+    /**
+     * Tests that the list shown to observers includes the unit and
+     * the last time taken.
+     */
+    public void testObserverShowsLastTaken() {
+        TestObserver observer = new TestObserver();
+        tracker.addObserver(observer);
+        tracker.addMedication(medication2);
+
+        assertTrue(observer.getLastUpdate().get(0)
+            .contains("Dosage: 200 mg"));
+        assertTrue(observer.getLastUpdate().get(0)
+            .contains("Last taken: never"));
+
+        tracker.takeDose("Ibuprofen",
+            java.time.LocalDateTime.of(2026, 12, 2, 19, 15));
+
+        assertTrue(observer.getLastUpdate().get(0)
+            .contains("Last taken: Dec 2, 7:15 PM"));
+    }
+
+    /**
+     * Tests taking a dose of a medication that does not exist.
+     */
+    public void testTakeDoseUnknownMedication() {
+        tracker.addMedication(medication1);
+
+        try {
+            tracker.takeDose("Aspirin");
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals(30, medication1.getQuantity());
+        }
+
+        try {
+            tracker.takeDose(null);
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            // Expected
+        }
+    }
+
+    /**
+     * Tests taking a dose of a medication that has run out.
+     */
+    public void testTakeDoseOutOfSupply() {
+        Medication empty = new Medication("Vitamin C", 500, 1, 0);
+        tracker.addMedication(empty);
+
+        try {
+            tracker.takeDose("Vitamin C");
+            fail("Expected IllegalStateException");
+        }
+        catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("run out"));
+            assertEquals(7, tracker.getRemainingDoses(empty));
+        }
+    }
+
+    /**
+     * Tests that a medication cannot be taken more times than its
+     * weekly schedule allows.
+     */
+    public void testTakeDoseWeekFinished() {
+        Medication weekly = new Medication("Vitamin B", 100, 1, 30);
+        tracker.addMedication(weekly);
+
+        for (int i = 0; i < 7; i++) {
+            tracker.takeDose("Vitamin B");
+        }
+
+        try {
+            tracker.takeDose("Vitamin B");
+            fail("Expected IllegalStateException");
+        }
+        catch (IllegalStateException e) {
+            assertEquals(23, weekly.getQuantity());
+        }
+    }
+
+    /**
+     * Tests that one empty medication no longer blocks the others.
+     */
+    public void testEmptyMedicationDoesNotBlockOthers() {
+        Medication empty = new Medication("Vitamin C", 500, 1, 0);
+        tracker.addMedication(empty);
+        tracker.addMedication(medication2);
+
+        // Taking by name works
+        tracker.takeDose("Ibuprofen");
+        assertEquals(19, medication2.getQuantity());
+
+        // Taking the next dose skips the empty medication
+        assertSame(medication2, tracker.takeNextDose());
+        assertEquals(18, medication2.getQuantity());
+        assertEquals(7, tracker.getRemainingDoses(empty));
+    }
+
+    /**
+     * Tests that updating a medication keeps its new unit.
+     */
+    public void testUpdateMedicationUnit() {
+        tracker.addMedication(medication2);
+
+        tracker.updateMedication(
+            new Medication("Ibuprofen", 2, "tablet", 2, 20));
+
+        assertEquals("tablet", medication2.getUnit());
+        assertEquals("Took 2 tablet Ibuprofen",
+            tracker.takeDose("Ibuprofen").getDescription());
+    }
+
+    /**
+     * Tests finding a medication by name.
+     */
+    public void testGetMedication() {
+        tracker.addMedication(medication1);
+
+        assertSame(medication1, tracker.getMedication("vitamin d"));
+        assertNull(tracker.getMedication("Aspirin"));
+        assertNull(tracker.getMedication(null));
+    }
+
     /**
      * Test-only observer implementation.
      */

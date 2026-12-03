@@ -16,6 +16,8 @@ public class AppointmentView extends JFrame implements Observer {
 
     private DefaultListModel<String> listModel;
     private JList<String> appointmentList;
+    private CalendarPanel calendarPanel;
+    private JTabbedPane tabs;
 
     private JButton scheduleButton;
     private JButton rescheduleButton;
@@ -39,9 +41,10 @@ public class AppointmentView extends JFrame implements Observer {
         this.dashboard = dashboard;
 
         setTitle("CareSync - Appointments");
-        setSize(700, 500);
+        setSize(760, 680);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        Theme.styleFrame(this);
 
         initializeComponents();
 
@@ -65,9 +68,9 @@ public class AppointmentView extends JFrame implements Observer {
             SwingConstants.CENTER
         );
 
-        title.setFont(new Font("Arial", Font.BOLD, 24));
+        Theme.styleTitle(title);
         title.setBorder(
-            BorderFactory.createEmptyBorder(20, 10, 10, 10)
+            BorderFactory.createEmptyBorder(20, 10, 0, 10)
         );
 
         add(title, BorderLayout.NORTH);
@@ -75,9 +78,7 @@ public class AppointmentView extends JFrame implements Observer {
         listModel = new DefaultListModel<String>();
         appointmentList = new JList<String>(listModel);
 
-        appointmentList.setFont(
-            new Font("Arial", Font.PLAIN, 15)
-        );
+        Theme.styleList(appointmentList);
 
         appointmentList.setSelectionMode(
             ListSelectionModel.SINGLE_SELECTION
@@ -92,11 +93,30 @@ public class AppointmentView extends JFrame implements Observer {
             )
         );
 
-        add(scrollPane, BorderLayout.CENTER);
+        // Calendar tab first, the plain list as the second tab
+        calendarPanel = new CalendarPanel(appointmentManager);
+        calendarPanel.setBorder(
+            BorderFactory.createEmptyBorder(10, 10, 10, 10)
+        );
+
+        tabs = new JTabbedPane();
+        tabs.setFont(Theme.BODY_FONT);
+        tabs.addTab("Calendar", calendarPanel);
+        tabs.addTab("List", scrollPane);
+
+        JPanel center = new JPanel(new BorderLayout());
+        center.setOpaque(false);
+        center.setBorder(
+            BorderFactory.createEmptyBorder(0, 20, 0, 20)
+        );
+        center.add(tabs, BorderLayout.CENTER);
+
+        add(center, BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(
             new GridLayout(2, 2, 10, 10)
         );
+        buttonPanel.setOpaque(false);
 
         buttonPanel.setBorder(
             BorderFactory.createEmptyBorder(10, 20, 10, 20)
@@ -117,6 +137,11 @@ public class AppointmentView extends JFrame implements Observer {
         backButton = new JButton(
             "Back to Dashboard"
         );
+
+        Theme.stylePrimaryButton(scheduleButton);
+        Theme.styleSecondaryButton(rescheduleButton);
+        Theme.styleDangerButton(cancelButton);
+        Theme.styleSecondaryButton(backButton);
 
         buttonPanel.add(scheduleButton);
         buttonPanel.add(rescheduleButton);
@@ -159,7 +184,9 @@ public class AppointmentView extends JFrame implements Observer {
     private void scheduleAppointment() {
 
         JTextField doctorField = new JTextField();
-        JTextField dateField = new JTextField();
+        JTextField dateField = new JTextField(
+            calendarPanel.getSelectedDate().toString()
+        );
         JTextField timeField = new JTextField();
         JTextField locationField = new JTextField();
 
@@ -245,7 +272,7 @@ public class AppointmentView extends JFrame implements Observer {
      */
     private void rescheduleAppointment() {
 
-        int index = appointmentList.getSelectedIndex();
+        int index = getSelectedAppointmentIndex();
 
         if (index == -1) {
             showError(
@@ -335,7 +362,7 @@ public class AppointmentView extends JFrame implements Observer {
      */
     private void cancelAppointment() {
 
-        int index = appointmentList.getSelectedIndex();
+        int index = getSelectedAppointmentIndex();
 
         if (index == -1) {
             showError(
@@ -365,6 +392,27 @@ public class AppointmentView extends JFrame implements Observer {
     }
 
     /**
+     * Returns the position of the selected appointment in the manager.
+     * On the Calendar tab it is the one picked in the day list; on the
+     * List tab it is the selected row. Returns -1 if none is selected.
+     */
+    public int getSelectedAppointmentIndex() {
+        if (tabs.getSelectedComponent() == calendarPanel) {
+            Appointment picked = calendarPanel.getSelectedAppointment();
+            return picked == null ? -1 : appointmentManager.indexOf(picked);
+        }
+
+        return appointmentList.getSelectedIndex();
+    }
+
+    /**
+     * Returns the calendar shown on the first tab.
+     */
+    public CalendarPanel getCalendarPanel() {
+        return calendarPanel;
+    }
+
+    /**
      * Returns to the dashboard.
      */
     private void goBack() {
@@ -378,6 +426,7 @@ public class AppointmentView extends JFrame implements Observer {
     @Override
     public void dispose() {
         appointmentManager.removeObserver(this);
+        calendarPanel.detach();
         super.dispose();
     }
 

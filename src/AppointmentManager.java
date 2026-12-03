@@ -138,4 +138,63 @@ public class AppointmentManager {
     public List<Appointment> getAppointments() {
         return new ArrayList<Appointment>(appointments);
     }
+
+    /**
+     * Returns the appointments on one day, earliest first.
+     */
+    public List<Appointment> getAppointmentsOn(LocalDate day) {
+        List<Appointment> result = new ArrayList<Appointment>();
+
+        if (day == null) {
+            return result;
+        }
+
+        for (Appointment a : appointments) {
+            if (a.getDate().equals(day)) {
+                result.add(a);
+            }
+        }
+
+        result.sort((a, b) -> a.getTime().compareTo(b.getTime()));
+        return result;
+    }
+
+    /**
+     * Returns the appointments that start from the first time up to and
+     * including the second, earliest first.
+     */
+    public List<Appointment> getAppointmentsBetween(
+        LocalDateTime from, LocalDateTime to) {
+
+        List<Appointment> result = new ArrayList<Appointment>();
+
+        if (from == null || to == null) {
+            return result;
+        }
+
+        for (Appointment a : appointments) {
+            LocalDateTime start = a.getDateTime();
+            if (!start.isBefore(from) && !start.isAfter(to)) {
+                result.add(a);
+            }
+        }
+
+        result.sort((a, b) -> a.getDateTime().compareTo(b.getDateTime()));
+        return result;
+    }
+
+    /**
+     * Returns the position of an appointment in getAppointments(),
+     * or -1 if it is not scheduled. Used to reschedule or cancel an
+     * appointment picked on the calendar.
+     */
+    public int indexOf(Appointment appointment) {
+        for (int i = 0; i < appointments.size(); i++) {
+            if (appointments.get(i) == appointment) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
