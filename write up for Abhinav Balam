@@ -1,0 +1,38 @@
+## CareSync D5 Individual Writeup - Abhinav Balam
+
+*What changed from the spec, and why?*
+
+Since the spec, we have made a few changes. One of which was the ability to select a particular dose to take rather than having to skip and requeue like we did initially. 
+This was because the skip and requeue resulted in the other medications not being accessible if one item was on top of the queue, even if it was empty. 
+Additionally, we added calendar views for users to visualize and see exactly when their appointments are, when they need to take their doses, which is beneficial for planning schedules, etc. 
+
+*What does “separation of concerns” mean to you after this project?*
+
+Separation of concerns means to break the system into different parts, for example: interface, logic, and storage. 
+The model-view-controller split was a great representation of separation of concerns as each layer (model, view, controller) were all maintained independently of each other and were not dependent on each other for any functionality. 
+After this project, separation of concerns means that each layer of code can be implemented, debugged, updated independently from each other, making it easier to understand and maintain the code as it gets more complex for me. 
+
+*Where did keeping the model and view apart pay off?*
+
+Keeping the model and view apart was very beneficial as it made it easier to maintain our code by separating them into different cases and allowed us to work on the code easily without any major merge conflicts as we each owned a section of the code that we wrote/reviewed for. 
+It also helped out with seeing the functionality of our code without needing a GUI and allowed us to swap views for different models, without having to rewrite classes. 
+Additionally, it made testing easier as we didn’t have to implement a GUI to test our classes. 
+
+*What did adding your D4 feature reveal about your design — and what would you draw differently if you started over?*
+
+Using LinkedQueue made us realize that we were unable to access elements that weren’t at the top of the list. 
+That’s why we added the ability to take a certain element from anywhere in the queue but that also means that we have to rebuild the queue every time an element is taken. 
+If I were to start over, I would make a queue for each medication so that the doses for them are accessible and do not require too much rearranging.
+
+*Where did MVC feel like overhead, and how did you handle it?*
+
+MVC felt like overhead because we had to repeat the features for Patient, Appointment, Medication as they were all separate from each other and in the case of errors, it would be tedious to have the exceptions repeated throughout the code again. 
+To handle it, we made a showError class that shows the respective error whenever a model throws an exception.
+
+*How did your approach to using GenAI shift across all three projects? (Draw on your GenAI notes from each deliverable.)*
+
+My approach to using GenAI shifted a good bit across all three projects.
+In project 1, I was reluctant to use GenAI for most of our work and only ended up using it to generate some test cases and give ideas for our slides.
+In project 2, I ended up using GenAI through aspects like planning, code generation, and more. I felt that I was a little overreliant with GenAI in project 2 as I would use it to verify everything and give me everything I wanted without fully looking over its output. 
+I learned from this and in project 3, where GenAI was used for idea generation and generating code but I would always attempt to do stuff myself before using it as a guide or extra input rather than letting it fully take over. 
+Some aspects like the GUI in project 3 were fully AI generated due to our lack of experience with GUIs but for the most part there was more moderation in my use with GenAI compared to project 2.
