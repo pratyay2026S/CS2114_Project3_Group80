@@ -1,0 +1,20 @@
+CareSync D5 Individual Writeup (Abigail)
+Dec 2, 2026 
+1. What changed from the spec, and why?
+The biggest change was the views. We planned four console screens and ended with a Swing GUI and a fifth view, CalendarPanel. We used console views first to test the wiring, then replaced them once the model was stable. We also fixed a slip in the spec: enqueue had been described as adding to the front, but first in, first out only works if new doses go to the back.
+Our Deliverable 3 change feature was skip-and-requeue, but we replaced it with "take the dose you pick." Taking whatever sat at the front of the queue meant one empty medication blocked every dose behind it, and patients take a specific pill, not "the next one." For my part of the split, two-way Google and Outlook sync would have needed OAuth and API keys, so I built a one-way .ics export that both apps can import.
+2. What does "separation of concerns" mean to you after this project?
+In Week 10 I thought it meant sorting classes into model, view and controller folders. Now I think of it as a test: can the model run with no screen at all? In our case, all 186 tests run without the GUI, and no model class refers to a view.
+It also means splitting work so people don't step on each other. Our Theme class held every color, font and button style, so each of us styled our own windows without editing anyone else's.
+3. Where did keeping the model and view apart pay off?
+It paid off twice. First, swapping the console views for Swing changed no model class. Second, our three-way split worked because each person owned separate files. I changed Patient, LoginView and PatientController, and added Theme and CalendarExport, without touching the medication or appointment code. We had no merge conflicts.
+4. What did adding the D4 feature reveal about your design, and what would you draw differently?
+Take-by-selection showed that a first-in, first-out queue fights a user who picks which dose to take. LinkedQueue can't remove from the middle, so MedicationTracker now rebuilds the queue to pull one dose out.
+If I started over, I would draw one queue per medication. I would also split NotificationManager so that deciding which reminders are due and showing the pop-up live in different classes. Right now one class does both.
+5. Where did MVC feel like overhead, and how did you handle it?
+Every feature touched three classes, even small ones. Adding registration fields meant validation in Patient, new parameters in PatientController, and new fields in LoginView. Errors also had to travel from the model to the controller to a pop-up.
+We kept one rule for that: the model throws an exception, and the controller catches it and calls the view's showError.
+6. How did your approach to using GenAI shift across all three projects?
+In Project 1 , our use of GeAI was limited to simple tasks like drafting readME's and was not included in main activities of the project.  In Project 2, GenAI drafted  test skeletons. We learned to check its work when it wrote JUnit 5 tests that didn't run with student.TestCase.
+In Project 3, we used it for the parts none of us had done before, like the Swing GUI, and to compare our code against the spec and our bad-input cases. Since Deliverable 4, we used Claude to plan the three-way split, draft the slides and update the README, and we ran every test ourselves after each merge.
+Over the three projects I went from treating it as a code generator to treating it as a planner and reviewer whose output I always verify.
